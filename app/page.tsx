@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import DailyGuide from "./DailyGuide";
+import { guideForDay } from "./dailyGuideData";
 
 type Entry = {
   intention: string;
@@ -124,6 +126,8 @@ export default function Home() {
           <span className="date-pill">DAY {day} / 30</span>
         </div>
 
+        <DailyGuide day={day} />
+
         <div className="journal-grid">
           <section className="journal-card tracker-card goals-card">
             <div className="card-heading"><div><div className="eyebrow">SET YOUR SIGHTS</div><h3>Daily goals</h3></div><span className="count-badge">{goalsCompleted} / 3</span></div>
@@ -168,7 +172,7 @@ export default function Home() {
             <summary><span className="field-label">02 — DU’A & GRATITUDE</span><span className="writing-toggle">⌄</span></summary>
             <div className="writing-content split-fields">
               <label><span>DU’A & PRAYER</span><textarea aria-label="Du’a and prayer" value={current.dua} onChange={e=>update("dua",e.target.value)} placeholder="Write your personal du’a..."/></label>
-              <label><span>GRATITUDE</span><textarea aria-label="Gratitude" value={current.gratitude} onChange={e=>update("gratitude",e.target.value)} placeholder="Today, I am grateful for..."/></label>
+              <label><span>GRATITUDE</span><textarea aria-label="Gratitude" value={current.gratitude} onChange={e=>update("gratitude",e.target.value)} placeholder={`Alhamdulillah for ${guideForDay(day).gratitude}, and...`}/></label>
             </div>
           </details>
 
