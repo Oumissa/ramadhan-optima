@@ -4,7 +4,7 @@ import { Crescent } from "./icons";
 import "./home.css";
 
 export default function HomePage() {
-  return <main className="home-shell">
+  return <div className="home-shell">
     <header className="home-nav">
       <Link className="brand" href="/" aria-label="Ramadhan Optima home"><Crescent /><span>Ramadhan <b>Optima</b></span></Link>
       <div className="home-nav-actions">
@@ -14,7 +14,8 @@ export default function HomePage() {
       </div>
     </header>
 
-    <section className="home-hero" aria-labelledby="home-title">
+    <main className="home-main">
+      <section className="home-hero" aria-labelledby="home-title">
       <div className="home-copy">
         <div className="home-kicker"><span /> A MONTH OF PURPOSE</div>
         <h1 id="home-title">Make this your<br/><em>best Ramadhan</em><br/>yet.</h1>
@@ -61,14 +62,15 @@ export default function HomePage() {
         </div>
         <div className="preview-note" aria-hidden="true"><span>✧</span> Small, sincere steps<br/>make a meaningful journey.</div>
       </div>
-    </section>
+      </section>
 
-    <section className="home-rituals" id="journey" aria-label="Your daily journey">
-      <div><span>01</span><p><strong>Worship with intention</strong>Set gentle goals and keep sight of your daily salah and Qur’an.</p></div>
-      <div><span>02</span><p><strong>Reflect with honesty</strong>Find guidance in a daily ayah, du’a and moments of gratitude.</p></div>
-      <div><span>03</span><p><strong>Grow, one day at a time</strong>Notice your progress without pressure, perfection or comparison.</p></div>
-    </section>
+      <section className="home-rituals" id="journey" aria-label="Your daily journey">
+        <div><span>01</span><p><strong>Worship with intention</strong>Set gentle goals and keep sight of your daily salah and Qur’an.</p></div>
+        <div><span>02</span><p><strong>Reflect with honesty</strong>Find guidance in a daily ayah, du’a and moments of gratitude.</p></div>
+        <div><span>03</span><p><strong>Grow, one day at a time</strong>Notice your progress without pressure, perfection or comparison.</p></div>
+      </section>
+    </main>
 
     <footer className="home-footer"><span>RAMADHAN OPTIMA · 1448 AH</span><span>Your month. Your intentions. Your journey.</span></footer>
-  </main>;
+  </div>;
 }

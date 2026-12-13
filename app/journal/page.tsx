@@ -165,7 +165,7 @@ export default function JournalPage() {
   const goalsCompleted = current.done.filter(Boolean).length;
 
   const prayer = (name: string, i: number) =>
-    <button key={name} className={current.salah[i] ? "check-row is-done" : "check-row"} aria-pressed={current.salah[i]} onClick={() => toggleAt("salah", i)}>
+    <button type="button" key={name} className={current.salah[i] ? "check-row is-done" : "check-row"} aria-pressed={current.salah[i]} onClick={() => toggleAt("salah", i)}>
       <Tick /><span>{name}</span>
     </button>;
 
@@ -173,13 +173,13 @@ export default function JournalPage() {
     <div className="stepper">
       <div className="stepper-label"><span>{label}</span><span className="num">{current[field]}<small> / {current.quranGoal} juz</small></span></div>
       <div className="stepper-row">
-        <button className="round" aria-label={`Remove one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] - 1)} disabled={current[field] === 0}>−</button>
+        <button type="button" className="round" aria-label={`Remove one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] - 1)} disabled={current[field] === 0}>−</button>
         <span className="meter" role="progressbar" aria-label={`${label} progress`} aria-valuemin={0} aria-valuemax={current.quranGoal} aria-valuenow={current[field]}><i style={{ width: pct(current[field], current.quranGoal) + "%" }} /></span>
-        <button className="round" aria-label={`Add one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] + 1)} disabled={current[field] >= DAYS}>+</button>
+        <button type="button" className="round" aria-label={`Add one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] + 1)} disabled={current[field] >= DAYS}>+</button>
       </div>
     </div>;
 
-  return <main className="shell">
+  return <div className="shell">
     <header className="topbar">
       <Link className="brand" href="/" aria-label="Ramadhan Optima home"><Crescent /><span>Ramadhan <b>Optima</b></span></Link>
       <div className="topbar-end">
@@ -188,7 +188,7 @@ export default function JournalPage() {
       </div>
     </header>
 
-    <div className="app-layout">
+    <main className="app-layout">
       <aside className="sidebar">
         <h1 className="tagline">Make this your{" "}<br /><em>best Ramadhan</em>{" "}<br />yet.</h1>
 
@@ -205,7 +205,7 @@ export default function JournalPage() {
               {Array.from({ length: 10 }, (_, j) => {
                 const d = group * 10 + j + 1;
                 const written = activeDays.has(d);
-                return <button key={d} className={`day${d === day ? " is-active" : ""}${written ? " has-entry" : ""}`}
+                return <button type="button" key={d} className={`day${d === day ? " is-active" : ""}${written ? " has-entry" : ""}`}
                   onClick={() => setDay(d)} aria-pressed={d === day} aria-label={`Day ${d}${written ? ", has entries" : ""}`}>{d}</button>;
               })}
             </div>)}
@@ -219,8 +219,8 @@ export default function JournalPage() {
         <header className="journal-head">
           <h2>Day {day} <em>of Ramadhan</em></h2>
           <div className="day-nav">
-            <button className="round" onClick={() => setDay(d => Math.max(1, d - 1))} disabled={day === 1} aria-label="Previous day"><Chevron dir="left" /></button>
-            <button className="round" onClick={() => setDay(d => Math.min(DAYS, d + 1))} disabled={day === DAYS} aria-label="Next day"><Chevron dir="right" /></button>
+            <button type="button" className="round" onClick={() => setDay(d => Math.max(1, d - 1))} disabled={day === 1} aria-label="Previous day"><Chevron dir="left" /></button>
+            <button type="button" className="round" onClick={() => setDay(d => Math.min(DAYS, d + 1))} disabled={day === DAYS} aria-label="Next day"><Chevron dir="right" /></button>
           </div>
         </header>
 
@@ -232,7 +232,7 @@ export default function JournalPage() {
             <p className="prompt">Three sincere intentions for today.</p>
             <div className="goal-list">
               {current.tasks.map((task, i) => <div className={current.done[i] ? "goal is-done" : "goal"} key={i}>
-                <button className="check" aria-pressed={current.done[i]} aria-label={`Mark goal ${i + 1} complete`} onClick={() => toggleAt("done", i)}><Tick /></button>
+                <button type="button" className="check" aria-pressed={current.done[i]} aria-label={`Mark goal ${i + 1} complete`} onClick={() => toggleAt("done", i)}><Tick /></button>
                 <input aria-label={`Goal ${i + 1}`} value={task} placeholder="A meaningful goal"
                   onChange={e => { const next = [...current.tasks]; next[i] = e.target.value; update("tasks", next); }} />
               </div>)}
@@ -309,6 +309,6 @@ export default function JournalPage() {
 
         <footer className="journal-foot"><span className="saved-dot" aria-hidden="true" />{storageError ? "Could not save in this browser" : "Saved privately in this browser"}</footer>
       </article>
-    </div>
-  </main>;
+    </main>
+  </div>;
 }

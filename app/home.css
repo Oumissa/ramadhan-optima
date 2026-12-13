@@ -1,9 +1,10 @@
 .home-shell {
   width: 100%; max-width: 1640px; height: 100dvh; min-height: 680px; margin: 0 auto;
   padding: 0 clamp(22px, 3.5vw, 64px);
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
 }
+.home-main { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .home-nav { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
 .home-nav-actions { display: flex; align-items: center; gap: clamp(12px, 1.5vw, 24px); }
 .home-nav-link { color: var(--muted); font-size: var(--t-sm); text-decoration: none; }
