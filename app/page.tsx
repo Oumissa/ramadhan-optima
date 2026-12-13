@@ -52,28 +52,83 @@ const hasActivity = (e: Partial<Entry> | undefined) => !!e && (
   !!e.tasks?.some(task => task.trim())
 );
 
-const pct = (value: number, goal: number) => Math.min(100, Math.round((value / goal) * 100));
+const clamp = (value: unknown, min: number, max: number, fallback: number) => {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+};
+
+const normalizeEntry = (raw: unknown): Entry => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return blank;
+  const r = raw as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    intention: str(r.intention),
+    quran: str(r.quran),
+    dua: str(r.dua),
+    gratitude: str(r.gratitude),
+    reflection: str(r.reflection),
+    tasks: Array.from({ length: blank.tasks.length }, (_, i) => Array.isArray(r.tasks) ? str(r.tasks[i]) : ""),
+    done: Array.from({ length: blank.done.length }, (_, i) => Array.isArray(r.done) && Boolean(r.done[i])),
+    salah: Array.from({ length: prayers.length }, (_, i) => Array.isArray(r.salah) && Boolean(r.salah[i])),
+    quranRead: clamp(r.quranRead, 0, DAYS, 0),
+    quranGoal: clamp(r.quranGoal, 1, DAYS, 1),
+    trackTranslation: Boolean(r.trackTranslation),
+    translationRead: clamp(r.translationRead, 0, DAYS, 0),
+  };
+};
+
+const parseEntries = (saved: string): Record<number, Entry> => {
+  const parsed: unknown = JSON.parse(saved);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const result: Record<number, Entry> = {};
+  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+    const d = Number(key);
+    if (Number.isInteger(d) && d >= 1 && d <= DAYS) result[d] = normalizeEntry(value);
+  }
+  return result;
+};
+
+const pct = (value: number, goal: number) =>
+  goal <= 0 ? 0 : Math.min(100, Math.max(0, Math.round((value / goal) * 100)));
 
 export default function Home() {
   const [day, setDay] = useState(1);
   const [entries, setEntries] = useState<Record<number, Entry>>({});
   const [ready, setReady] = useState(false);
-  const current: Entry = { ...blank, ...entries[day] };
+  const [storageError, setStorageError] = useState(false);
+  const current: Entry = entries[day] ?? blank;
+  const [goalInput, setGoalInput] = useState(() => String(current.quranGoal));
+
+  useEffect(() => {
+    setGoalInput(String(current.quranGoal));
+  }, [day, current.quranGoal]);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setEntries(JSON.parse(saved));
+      if (saved) setEntries(parseEntries(saved));
     } catch {}
     setReady(true);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return;
+      try { setEntries(e.newValue ? parseEntries(e.newValue) : {}); } catch {}
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   useEffect(() => {
-    if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    if (!ready) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
   }, [entries, ready]);
 
   const update = <K extends keyof Entry>(field: K, value: Entry[K]) =>
-    setEntries(old => ({ ...old, [day]: { ...blank, ...old[day], [field]: value } }));
+    setEntries(old => ({ ...old, [day]: { ...(old[day] ?? blank), [field]: value } }));
 
   const toggleAt = (field: "done" | "salah", i: number) => {
     const next = [...current[field]];
@@ -83,7 +138,7 @@ export default function Home() {
 
   const changeNumber = (field: "quranRead" | "quranGoal" | "translationRead", value: number) => {
     const minimum = field === "quranGoal" ? 1 : 0;
-    update(field, Math.max(minimum, Math.min(30, Number.isFinite(value) ? value : minimum)));
+    update(field, clamp(value, minimum, DAYS, minimum));
   };
 
   const activeDays = useMemo(
@@ -103,8 +158,8 @@ export default function Home() {
       <div className="stepper-label"><span>{label}</span><span className="num">{current[field]}<small> / {current.quranGoal} juz</small></span></div>
       <div className="stepper-row">
         <button className="round" aria-label={`Remove one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] - 1)} disabled={current[field] === 0}>−</button>
-        <span className="meter"><i style={{ width: pct(current[field], current.quranGoal) + "%" }} /></span>
-        <button className="round" aria-label={`Add one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] + 1)}>+</button>
+        <span className="meter" role="progressbar" aria-label={`${label} progress`} aria-valuemin={0} aria-valuemax={current.quranGoal} aria-valuenow={current[field]}><i style={{ width: pct(current[field], current.quranGoal) + "%" }} /></span>
+        <button className="round" aria-label={`Add one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] + 1)} disabled={current[field] >= DAYS}>+</button>
       </div>
     </div>;
 
@@ -179,7 +234,26 @@ export default function Home() {
             <div className="section-head">
               <h3 id="quran-title">Qur’an</h3>
               <label className="target">Target
-                <input type="number" min={1} max={30} value={current.quranGoal} onChange={e => changeNumber("quranGoal", Number(e.target.value))} />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={DAYS}
+                  value={goalInput}
+                  onChange={e => {
+                    const next = e.target.value;
+                    setGoalInput(next);
+                    if (next.trim() !== "") {
+                      const n = Number(next);
+                      if (Number.isFinite(n) && n >= 1) changeNumber("quranGoal", n);
+                    }
+                  }}
+                  onBlur={() => {
+                    const committed = clamp(goalInput.trim() === "" ? current.quranGoal : Number(goalInput), 1, DAYS, current.quranGoal);
+                    if (committed !== current.quranGoal) changeNumber("quranGoal", committed);
+                    setGoalInput(String(committed));
+                  }}
+                />
                 juz
               </label>
             </div>
@@ -220,7 +294,7 @@ export default function Home() {
           </details>
         </div>
 
-        <footer className="journal-foot"><span className="saved-dot" aria-hidden="true" />Saved privately in this browser</footer>
+        <footer className="journal-foot"><span className="saved-dot" aria-hidden="true" />{storageError ? "Could not save in this browser" : "Saved privately in this browser"}</footer>
       </article>
     </div>
   </main>;
