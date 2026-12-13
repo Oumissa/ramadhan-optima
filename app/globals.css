@@ -4,6 +4,7 @@
   --cream: #f7f4ed;
   --paper: #fffdf8;
   --ink: #302d27;
+  --heading: #44324f;
   --muted: #827d70;
   --gold: #a58b62;
   --line: #e8e1d4;
@@ -40,6 +41,7 @@ h1 em, h2 em { font-weight: 400; color: var(--gold); }
 .arrival-content p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
 .hero-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 13px; color: var(--sage); font-size: 7px; letter-spacing: .8px; }
 .progress-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 14px; background: #eeeadf; padding: 13px 17px; border: 1px solid var(--line); }
+h1, h2, h3 { color: var(--heading); }
 h2, h3 { font-family: 'Playfair Display', serif; font-weight: 500; }
 .progress-card h2 { font-size: 20px; margin: 4px 0 0; }
 .progress-side { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 7px; }
