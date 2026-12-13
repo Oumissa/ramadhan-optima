@@ -427,13 +427,18 @@ h1 em, h2 em { color: var(--accent); }
 .section:nth-child(n + 4) { padding: clamp(14px, 2.2vh, 24px) 0 0; border-top: 1px solid var(--line); }
 .section-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .section-head h3 { font-size: var(--t-h3); line-height: 1.15; }
-summary.section-head { align-items: center; color: var(--faint); }
-summary.section-head:hover { color: var(--muted); }
-details.section[open] > summary .chevron { transform: rotate(180deg); }
-details.section:not([open]) h3 { color: var(--muted); }
+.writing .section-head h3 { flex: 1; }
+.section-toggle {
+  width: 100%; padding: 0; border: 0; background: transparent; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.section-toggle .chevron { color: var(--faint); }
+.section-toggle:hover .chevron { color: var(--muted); }
+.writing.is-open .section-toggle .chevron { transform: rotate(180deg); }
+.writing:not(.is-open) .section-toggle { color: var(--muted); }
 .writing .ruled { flex: 1; min-height: calc(var(--lh) * 2); }
 /* Let an open section's body fill the row, so the ruled page reaches the bottom. */
-details.section[open]::details-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.writing-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 
 /* Goals */
 .goal-list { display: flex; flex-direction: column; }
@@ -503,6 +508,7 @@ details.section[open]::details-content { flex: 1; min-height: 0; display: flex; 
   .day { width: 30px; height: 30px; }
   .day-groups { gap: 6px; }
   .section { gap: 7px; }
+  .writing-body { gap: 7px; }
   .goal { height: 2.35em; }
   .check-row { height: 2.1em; }
 }

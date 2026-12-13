@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import DailyGuide from "../DailyGuide";
 import ThemePicker from "../ThemePicker";
@@ -91,6 +91,21 @@ const parseEntries = (saved: string): Record<number, Entry> => {
 
 const pct = (value: number, goal: number) =>
   goal <= 0 ? 0 : Math.min(100, Math.max(0, Math.round((value / goal) * 100)));
+
+function WritingSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return <section className={open ? "section writing is-open" : "section writing"} aria-labelledby={id}>
+    <div className="section-head">
+      <h3 id={id}>
+        <button type="button" className="section-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+          <span>{title}</span>
+          <Chevron dir="down" />
+        </button>
+      </h3>
+    </div>
+    {open && <div className="writing-body">{children}</div>}
+  </section>;
+}
 
 export default function JournalPage() {
   const [day, setDay] = useState(1);
@@ -270,14 +285,12 @@ export default function JournalPage() {
             </details>
           </section>
 
-          <details className="section writing" open>
-            <summary className="section-head"><h3>Intention</h3><Chevron dir="down" /></summary>
+          <WritingSection id="intention-title" title="Intention">
             <p className="prompt">What would you like to carry into today?</p>
             <textarea className="ruled" aria-label="Daily intention" value={current.intention} onChange={e => update("intention", e.target.value)} placeholder="Today, I hope to…" />
-          </details>
+          </WritingSection>
 
-          <details className="section writing" open>
-            <summary className="section-head"><h3>Du’a &amp; gratitude</h3><Chevron dir="down" /></summary>
+          <WritingSection id="dua-gratitude-title" title="Du’a & gratitude">
             <div className="split">
               <label><span className="label">Du’a</span>
                 <textarea className="ruled" value={current.dua} onChange={e => update("dua", e.target.value)} placeholder="What would you ask of Allah?" />
@@ -286,13 +299,12 @@ export default function JournalPage() {
                 <textarea className="ruled" value={current.gratitude} onChange={e => update("gratitude", e.target.value)} placeholder={`Alhamdulillah for ${guideForDay(day).gratitude}, and…`} />
               </label>
             </div>
-          </details>
+          </WritingSection>
 
-          <details className="section writing" open>
-            <summary className="section-head"><h3>Reflection</h3><Chevron dir="down" /></summary>
+          <WritingSection id="reflection-title" title="Reflection">
             <p className="prompt">What felt meaningful today? What will you carry into tomorrow?</p>
             <textarea className="ruled" aria-label="Evening reflection" value={current.reflection} onChange={e => update("reflection", e.target.value)} placeholder="As I close this day…" />
-          </details>
+          </WritingSection>
         </div>
 
         <footer className="journal-foot"><span className="saved-dot" aria-hidden="true" />{storageError ? "Could not save in this browser" : "Saved privately in this browser"}</footer>
