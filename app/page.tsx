@@ -18,7 +18,7 @@ export default function HomePage() {
       <div className="home-copy">
         <div className="home-kicker"><span /> A MONTH OF PURPOSE</div>
         <h1 id="home-title">Make this your<br/><em>best Ramadhan</em><br/>yet.</h1>
-        <p>A private, thoughtful space for your worship, reflections and goals. Make room for what matters, one sincere day at a time.</p>
+        <p>Your daily reminder: eat tayyib at suhoor and iftar, enjoy quality sleep, and keep moving—for a nourished Ramadhan.</p>
         <div className="home-actions">
           <Link className="home-primary" href="/journal">Begin your journey <span aria-hidden="true">→</span></Link>
           <a className="home-secondary" href="#journey">Discover the journal <span aria-hidden="true">↓</span></a>
