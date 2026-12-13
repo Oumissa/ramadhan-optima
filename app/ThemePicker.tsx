@@ -68,7 +68,7 @@ export default function ThemePicker() {
   const active = THEMES.find(t => t.id === theme);
 
   return <div className="theme-picker" ref={root}>
-    <button ref={trigger} className="theme-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+    <button type="button" ref={trigger} className="theme-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <span className="theme-swatch" aria-hidden="true" />
       <span className="theme-trigger-label"><span className="sr-only">Theme: </span>{active?.label ?? "Theme"}</span>
       <Chevron dir="down" />
@@ -76,7 +76,7 @@ export default function ThemePicker() {
     {open && <div className="theme-popover">
       <div className="theme-popover-head"><span className="label">Theme</span><span className="hint">Saved on this device</span></div>
       <div className="theme-grid" role="listbox" aria-label="Theme" ref={list} onKeyDown={onListKey}>
-        {THEMES.map(t => <button key={t.id} role="option" aria-selected={t.id === theme} className="theme-option" onClick={() => choose(t.id)}>
+        {THEMES.map(t => <button type="button" key={t.id} role="option" aria-selected={t.id === theme} className="theme-option" onClick={() => choose(t.id)}>
           <Preview id={t.id} />
           <span className="theme-option-label">{t.label}</span>
           <span className="theme-option-mood">{t.mood}</span>

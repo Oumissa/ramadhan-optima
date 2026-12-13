@@ -412,6 +412,10 @@ h1 em, h2 em { color: var(--accent); }
 .guide-col p { margin: 6px 0 0; }
 .guide-translit { font: italic 500 clamp(15px, 1.05vw, 20px)/1.35 var(--serif); color: var(--accent); }
 .guide-text { font-size: var(--t-sm); line-height: 1.55; color: var(--ink); }
+@media (max-width: 1023px), (max-height: 820px) {
+  .guide-band:not([data-ready]) .guide-body { display: none; }
+  .guide-band:not([data-ready]) > summary .chevron { transform: none; }
+}
 
 /* Sections: separated by space and one hairline between rows — no boxes. */
 .journal-grid {

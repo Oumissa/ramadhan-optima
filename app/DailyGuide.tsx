@@ -7,13 +7,15 @@ import { Chevron } from "./icons";
 export default function DailyGuide({ day }: { day: number }) {
   const guide = guideForDay(day);
   const [open, setOpen] = useState(true);
+  const [ready, setReady] = useState(false);
 
   // Start collapsed where vertical space is tight; the summary still shows theme + tip.
   useEffect(() => {
     if (window.matchMedia("(max-width: 1023px), (max-height: 820px)").matches) setOpen(false);
+    setReady(true);
   }, []);
 
-  return <details className="guide-band" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+  return <details className="guide-band" open={open} data-ready={ready || undefined} onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>
       <span className="guide-theme">
         <span className="label">Today’s theme</span>
