@@ -99,8 +99,8 @@ export default function Home() {
         <details className="arrival-card" open>
           <summary><span>YOUR ARRIVAL</span><span className="summary-action">Welcome <i>⌄</i></span></summary>
           <div className="arrival-content">
-            <h1>Your month.<br/><em>Your intentions.</em><br/>Your journey.</h1>
-            <p>Make room for what matters. A gentle space to plan, reflect and notice the blessings along the way.</p>
+            <h1>Make this your<br/><em>best Ramadhan</em><br/>yet.</h1>
+            <p>Your personal space to worship with intention, reflect with honesty and grow one sincere step at a time.</p>
             <div className="hero-meta"><span>✦ INTENTION</span><span>✦ REFLECTION</span><span>✦ GROWTH</span></div>
           </div>
         </details>
