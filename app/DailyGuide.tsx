@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { guideForDay } from "./dailyGuideData";
+import { Chevron } from "./icons";
 
 export default function DailyGuide({ day }: { day: number }) {
   const guide = guideForDay(day);
@@ -9,27 +10,27 @@ export default function DailyGuide({ day }: { day: number }) {
 
   // Start collapsed where vertical space is tight; the summary still shows theme + tip.
   useEffect(() => {
-    if (window.matchMedia("(max-width: 900px), (max-height: 790px)").matches) setOpen(false);
+    if (window.matchMedia("(max-width: 1023px), (max-height: 820px)").matches) setOpen(false);
   }, []);
 
   return <details className="guide-band" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>
       <span className="guide-theme">
-        <span className="eyebrow">TODAY’S THEME</span>
+        <span className="label">Today’s theme</span>
         <strong title={guide.theme.text}>{guide.theme.text}</strong>
         <small>{guide.theme.ref}</small>
       </span>
-      <span className="guide-tip" title={guide.tip}>✧ {guide.tip}</span>
-      <span className="writing-toggle" aria-hidden="true">⌄</span>
+      <span className="guide-tip" title={guide.tip}>{guide.tip}</span>
+      <Chevron dir="down" />
     </summary>
     <div className="guide-body">
       <section className="guide-col">
-        <div className="guide-col-head"><span className="eyebrow">DU’A OF THE DAY</span><cite>{guide.dua.ref}</cite></div>
+        <div className="guide-col-head"><span className="label">Du’a of the day</span><cite>{guide.dua.ref}</cite></div>
         <p className="guide-translit">{guide.dua.transliteration}</p>
         <p className="guide-text">{guide.dua.translation}</p>
       </section>
       <section className="guide-col">
-        <div className="guide-col-head"><span className="eyebrow">AYAH FOR REFLECTION</span><cite>{guide.ayah.ref}</cite></div>
+        <div className="guide-col-head"><span className="label">Ayah for reflection</span><cite>{guide.ayah.ref}</cite></div>
         <p className="guide-text">{guide.ayah.text}</p>
       </section>
     </div>

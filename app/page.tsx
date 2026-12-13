@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import DailyGuide from "./DailyGuide";
+import ThemePicker from "./ThemePicker";
 import { guideForDay } from "./dailyGuideData";
+import { Chevron, Crescent, Tick } from "./icons";
 
 type Entry = {
   intention: string;
@@ -34,15 +36,23 @@ const blank: Entry = {
   translationRead: 0,
 };
 
-const prayers = [
-  { name: "Fajr", color: "fajr" },
-  { name: "Dhuhr", color: "dhuhr" },
-  { name: "Asr", color: "asr" },
-  { name: "Maghrib", color: "maghrib" },
-  { name: "Isha", color: "isha" },
-  { name: "Tahajjud", color: "tahajjud" },
-  { name: "Tarawih", color: "tarawih" },
-];
+const STORAGE_KEY = "ramadhan-optima-v1";
+const DAYS = 30;
+
+// Indices line up with Entry.salah in saved data — keep this order.
+const prayers = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Tahajjud", "Tarawih"];
+const FARD = 5;
+
+const hasActivity = (e: Partial<Entry> | undefined) => !!e && (
+  !!e.done?.some(Boolean) ||
+  !!e.salah?.some(Boolean) ||
+  (e.quranRead ?? 0) > 0 ||
+  (e.translationRead ?? 0) > 0 ||
+  [e.intention, e.quran, e.dua, e.gratitude, e.reflection].some(text => text?.trim()) ||
+  !!e.tasks?.some(task => task.trim())
+);
+
+const pct = (value: number, goal: number) => Math.min(100, Math.round((value / goal) * 100));
 
 export default function Home() {
   const [day, setDay] = useState(1);
@@ -52,140 +62,166 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("ramadhan-optima-v1");
+      const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) setEntries(JSON.parse(saved));
     } catch {}
     setReady(true);
   }, []);
 
   useEffect(() => {
-    if (ready) localStorage.setItem("ramadhan-optima-v1", JSON.stringify(entries));
+    if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
   }, [entries, ready]);
 
-  const update = (field: keyof Entry, value: Entry[keyof Entry]) =>
+  const update = <K extends keyof Entry>(field: K, value: Entry[K]) =>
     setEntries(old => ({ ...old, [day]: { ...blank, ...old[day], [field]: value } }));
 
-  const completed = useMemo(() => Object.values(entries).filter(entry =>
-    entry.done?.some(Boolean) ||
-    entry.salah?.some(Boolean) ||
-    (entry.quranRead ?? 0) > 0 ||
-    (entry.translationRead ?? 0) > 0 ||
-    [entry.intention, entry.quran, entry.dua, entry.gratitude, entry.reflection].some(text => text?.trim()) ||
-    entry.tasks?.some(task => task.trim())
-  ).length, [entries]);
-  const progress = Math.round((completed / 30) * 100);
-  const salahCompleted = current.salah.filter(Boolean).length;
-  const goalsCompleted = current.done.filter(Boolean).length;
-  const quranProgress = Math.min(100, Math.round((current.quranRead / current.quranGoal) * 100));
-  const translationProgress = Math.min(100, Math.round((current.translationRead / current.quranGoal) * 100));
-  const prompts = [
-    "What intention would you like to carry into today?",
-    "Which blessing are you most grateful for?",
-    "What is one small act of goodness you can offer today?",
-  ];
+  const toggleAt = (field: "done" | "salah", i: number) => {
+    const next = [...current[field]];
+    next[i] = !next[i];
+    update(field, next);
+  };
 
   const changeNumber = (field: "quranRead" | "quranGoal" | "translationRead", value: number) => {
     const minimum = field === "quranGoal" ? 1 : 0;
-    update(field, Math.max(minimum, Math.min(30, value)));
+    update(field, Math.max(minimum, Math.min(30, Number.isFinite(value) ? value : minimum)));
   };
+
+  const activeDays = useMemo(
+    () => new Set(Object.entries(entries).filter(([, e]) => hasActivity(e)).map(([d]) => Number(d))),
+    [entries],
+  );
+  const salahCompleted = current.salah.filter(Boolean).length;
+  const goalsCompleted = current.done.filter(Boolean).length;
+
+  const prayer = (name: string, i: number) =>
+    <button key={name} className={current.salah[i] ? "check-row is-done" : "check-row"} aria-pressed={current.salah[i]} onClick={() => toggleAt("salah", i)}>
+      <Tick /><span>{name}</span>
+    </button>;
+
+  const stepper = (label: string, field: "quranRead" | "translationRead") =>
+    <div className="stepper">
+      <div className="stepper-label"><span>{label}</span><span className="num">{current[field]}<small> / {current.quranGoal} juz</small></span></div>
+      <div className="stepper-row">
+        <button className="round" aria-label={`Remove one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] - 1)} disabled={current[field] === 0}>−</button>
+        <span className="meter"><i style={{ width: pct(current[field], current.quranGoal) + "%" }} /></span>
+        <button className="round" aria-label={`Add one juz of ${label.toLowerCase()}`} onClick={() => changeNumber(field, current[field] + 1)}>+</button>
+      </div>
+    </div>;
 
   return <main className="shell">
     <header className="topbar">
-      <a className="brand" href="#"><span className="moon">☾</span> RAMADHAN <b>OPTIMA</b></a>
-      <span className="topnote">A JOURNAL FOR THE SOUL</span>
-      <span className="season">A SEASON OF PURPOSE · 1448 AH</span>
+      <a className="brand" href="#"><Crescent /><span>Ramadhan <b>Optima</b></span></a>
+      <div className="topbar-end">
+        <span className="season">1448 AH</span>
+        <ThemePicker />
+      </div>
     </header>
 
     <div className="app-layout">
       <aside className="sidebar">
-        <details className="arrival-card" open>
-          <summary><span>YOUR ARRIVAL</span><span className="summary-action">Welcome <i>⌄</i></span></summary>
-          <div className="arrival-content">
-            <h1>Make this your<br/><em>best Ramadhan</em><br/>yet.</h1>
-            <p>Your personal space to worship with intention, reflect with honesty and grow one sincere step at a time.</p>
-            <div className="hero-meta"><span>✦ INTENTION</span><span>✦ REFLECTION</span><span>✦ GROWTH</span></div>
+        <h1 className="tagline">Make this your{" "}<br /><em>best Ramadhan</em>{" "}<br />yet.</h1>
+
+        <nav className="days" aria-label="Days of Ramadhan">
+          <div className="days-head">
+            <span className="label">Your days</span>
+            <span className="num">{activeDays.size} of {DAYS}</span>
           </div>
-        </details>
+          <span className="meter" role="progressbar" aria-label="Days with activity" aria-valuemin={0} aria-valuemax={DAYS} aria-valuenow={activeDays.size}>
+            <i style={{ width: pct(activeDays.size, DAYS) + "%" }} />
+          </span>
+          <div className="day-groups">
+            {[0, 1, 2].map(group => <div className="day-group" key={group}>
+              {Array.from({ length: 10 }, (_, j) => {
+                const d = group * 10 + j + 1;
+                const written = activeDays.has(d);
+                return <button key={d} className={`day${d === day ? " is-active" : ""}${written ? " has-entry" : ""}`}
+                  onClick={() => setDay(d)} aria-pressed={d === day} aria-label={`Day ${d}${written ? ", has entries" : ""}`}>{d}</button>;
+              })}
+            </div>)}
+          </div>
+        </nav>
 
-        <section className="progress-card">
-          <div><div className="eyebrow">YOUR JOURNEY</div><h2>One day at a time.</h2></div>
-          <div className="progress-side"><strong>{completed}<small> / 30</small></strong><span>days with activity</span></div>
-          <div className="bar"><i style={{width: progress + "%"}}/></div>
-        </section>
-
-        <section className="day-panel">
-          <div className="day-panel-head"><div><div className="eyebrow">YOUR DAILY PAGES</div><h3>Choose a day</h3></div><span>{day} / 30</span></div>
-          <div className="day-grid">{Array.from({length:30}, (_,i) => <button key={i} onClick={() => setDay(i+1)} className={day===i+1?"day active":"day"} aria-label={`Open day ${i+1}`} aria-pressed={day===i+1}>{String(i+1).padStart(2,"0")}</button>)}</div>
-          <div className="aside-note"><span>✧</span><p>Small, sincere steps make a meaningful journey.</p></div>
-        </section>
+        <p className="aside-quote">Small, sincere steps make a meaningful journey.</p>
       </aside>
 
       <article className="journal">
-        <div className="journal-head">
-          <div><div className="eyebrow">TODAY’S WORSHIP & REFLECTION</div><h2>Day {String(day).padStart(2,"0")} <em>of Ramadhan</em></h2></div>
-          <span className="date-pill">DAY {day} / 30</span>
-        </div>
+        <header className="journal-head">
+          <h2>Day {day} <em>of Ramadhan</em></h2>
+          <div className="day-nav">
+            <button className="round" onClick={() => setDay(d => Math.max(1, d - 1))} disabled={day === 1} aria-label="Previous day"><Chevron dir="left" /></button>
+            <button className="round" onClick={() => setDay(d => Math.min(DAYS, d + 1))} disabled={day === DAYS} aria-label="Next day"><Chevron dir="right" /></button>
+          </div>
+        </header>
 
         <DailyGuide day={day} />
 
         <div className="journal-grid">
-          <section className="journal-card tracker-card goals-card">
-            <div className="card-heading"><div><div className="eyebrow">SET YOUR SIGHTS</div><h3>Daily goals</h3></div><span className="count-badge">{goalsCompleted} / 3</span></div>
+          <section className="section" aria-labelledby="goals-title">
+            <div className="section-head"><h3 id="goals-title">Goals</h3><span className="num">{goalsCompleted}/3</span></div>
             <p className="prompt">Three sincere intentions for today.</p>
-            <div className="task-list">{current.tasks.map((task,i)=><div className="task" key={i}>
-              <span className="goal-number">0{i+1}</span>
-              <input aria-label={"Daily goal "+(i+1)} value={task} onChange={e=>{const next=[...current.tasks];next[i]=e.target.value;update("tasks",next)}} placeholder="Write a meaningful goal"/>
-              <button aria-label={`Mark daily goal ${i+1} complete`} aria-pressed={current.done[i]} className={current.done[i]?"check checked":"check"} onClick={()=>{const next=[...current.done];next[i]=!next[i];update("done",next)}}>{current.done[i]?"✓":""}</button>
-            </div>)}</div>
-            <p className="card-footnote">Small steps, meaningful change.</p>
-          </section>
-
-          <section className="journal-card tracker-card salah-card">
-            <div className="card-heading"><div><div className="eyebrow">DAILY SALAH</div><h3>Prayer tracker</h3></div><span className="count-badge">{salahCompleted} / 7</span></div>
-            <p className="prompt">Tap each prayer when completed.</p>
-            <div className="salah-grid">{prayers.map((prayer,i)=><button key={prayer.name} className={`prayer ${prayer.color}${current.salah[i]?" completed":""}`} aria-label={`Mark ${prayer.name} complete`} aria-pressed={current.salah[i]} onClick={()=>{const next=[...current.salah];next[i]=!next[i];update("salah",next)}}>
-              <span className="prayer-dot">{current.salah[i]?"✓":""}</span><span>{prayer.name}</span><small>{current.salah[i]?"Prayed":"Mark"}</small>
-            </button>)}</div>
-          </section>
-
-          <section className="journal-card tracker-card quran-card">
-            <div className="card-heading"><div><div className="eyebrow">QUR’AN JOURNEY</div><h3>Recitation</h3></div><span className="quran-mark" aria-hidden="true">اقرأ</span></div>
-            <div className="target-line"><label htmlFor="quran-goal">Daily target</label><span><input id="quran-goal" type="number" min="1" max="30" value={current.quranGoal} onChange={e=>changeNumber("quranGoal",Number(e.target.value))}/> juz</span></div>
-            <div className="recitation-progress">
-              <div className="progress-label"><span>Arabic recitation</span><strong>{current.quranRead}<small> / {current.quranGoal} juz</small></strong></div>
-              <div className="stepper"><button aria-label="Remove one recited juz" onClick={()=>changeNumber("quranRead",current.quranRead-1)} disabled={current.quranRead===0}>−</button><div className="mini-bar"><i style={{width:quranProgress+"%"}}/></div><button aria-label="Add one recited juz" onClick={()=>changeNumber("quranRead",current.quranRead+1)}>+</button></div>
+            <div className="goal-list">
+              {current.tasks.map((task, i) => <div className={current.done[i] ? "goal is-done" : "goal"} key={i}>
+                <button className="check" aria-pressed={current.done[i]} aria-label={`Mark goal ${i + 1} complete`} onClick={() => toggleAt("done", i)}><Tick /></button>
+                <input aria-label={`Goal ${i + 1}`} value={task} placeholder="A meaningful goal"
+                  onChange={e => { const next = [...current.tasks]; next[i] = e.target.value; update("tasks", next); }} />
+              </div>)}
             </div>
-            <label className="translation-toggle"><input type="checkbox" checked={current.trackTranslation} onChange={e=>update("trackTranslation",e.target.checked)}/><span>Track translation</span><small>Optional</small></label>
-            {current.trackTranslation && <div className="recitation-progress translation-progress">
-              <div className="progress-label"><span>Translation</span><strong>{current.translationRead}<small> / {current.quranGoal} juz</small></strong></div>
-              <div className="stepper"><button aria-label="Remove one translated juz" onClick={()=>changeNumber("translationRead",current.translationRead-1)} disabled={current.translationRead===0}>−</button><div className="mini-bar"><i style={{width:translationProgress+"%"}}/></div><button aria-label="Add one translated juz" onClick={()=>changeNumber("translationRead",current.translationRead+1)}>+</button></div>
-            </div>}
-            <details className="verse-note"><summary>Verse or reflection <span>+</span></summary><textarea aria-label="Qur’an verse or reflection" value={current.quran} onChange={e=>update("quran",e.target.value)} placeholder="Write a verse or a reflection..."/></details>
           </section>
 
-          <details className="journal-card writing-card" open>
-            <summary><span className="field-label">01 — SET YOUR INTENTION</span><span className="writing-toggle">⌄</span></summary>
-            <div className="writing-content"><p className="prompt">{prompts[0]}</p><textarea aria-label="Daily intention" value={current.intention} onChange={e=>update("intention",e.target.value)} placeholder="Today, I hope to..."/></div>
+          <section className="section" aria-labelledby="salah-title">
+            <div className="section-head"><h3 id="salah-title">Salah</h3><span className="num">{salahCompleted}/7</span></div>
+            <p className="prompt">Tap each prayer once offered.</p>
+            <div className="prayer-grid">{prayers.slice(0, FARD).map((p, i) => prayer(p, i))}</div>
+            <div className="prayer-grid night">{prayers.slice(FARD).map((p, i) => prayer(p, i + FARD))}</div>
+          </section>
+
+          <section className="section quran" aria-labelledby="quran-title">
+            <div className="section-head">
+              <h3 id="quran-title">Qur’an</h3>
+              <label className="target">Target
+                <input type="number" min={1} max={30} value={current.quranGoal} onChange={e => changeNumber("quranGoal", Number(e.target.value))} />
+                juz
+              </label>
+            </div>
+            {stepper("Recitation", "quranRead")}
+            {current.trackTranslation && stepper("Translation", "translationRead")}
+            <label className="toggle">
+              <input type="checkbox" checked={current.trackTranslation} onChange={e => update("trackTranslation", e.target.checked)} />
+              <span className="switch" aria-hidden="true" />Track translation
+            </label>
+            <details className="verse-note">
+              <summary>Verse or reflection <Chevron dir="down" /></summary>
+              <textarea className="ruled" aria-label="Qur’an verse or reflection" value={current.quran} onChange={e => update("quran", e.target.value)} placeholder="A verse to sit with today…" />
+            </details>
+          </section>
+
+          <details className="section writing" open>
+            <summary className="section-head"><h3>Intention</h3><Chevron dir="down" /></summary>
+            <p className="prompt">What would you like to carry into today?</p>
+            <textarea className="ruled" aria-label="Daily intention" value={current.intention} onChange={e => update("intention", e.target.value)} placeholder="Today, I hope to…" />
           </details>
 
-          <details className="journal-card writing-card" open>
-            <summary><span className="field-label">02 — DU’A & GRATITUDE</span><span className="writing-toggle">⌄</span></summary>
-            <div className="writing-content split-fields">
-              <label><span>DU’A & PRAYER</span><textarea aria-label="Du’a and prayer" value={current.dua} onChange={e=>update("dua",e.target.value)} placeholder="Write your personal du’a..."/></label>
-              <label><span>GRATITUDE</span><textarea aria-label="Gratitude" value={current.gratitude} onChange={e=>update("gratitude",e.target.value)} placeholder={`Alhamdulillah for ${guideForDay(day).gratitude}, and...`}/></label>
+          <details className="section writing" open>
+            <summary className="section-head"><h3>Du’a &amp; gratitude</h3><Chevron dir="down" /></summary>
+            <div className="split">
+              <label><span className="label">Du’a</span>
+                <textarea className="ruled" value={current.dua} onChange={e => update("dua", e.target.value)} placeholder="What would you ask of Allah?" />
+              </label>
+              <label><span className="label">Gratitude</span>
+                <textarea className="ruled" value={current.gratitude} onChange={e => update("gratitude", e.target.value)} placeholder={`Alhamdulillah for ${guideForDay(day).gratitude}, and…`} />
+              </label>
             </div>
           </details>
 
-          <details className="journal-card writing-card" open>
-            <summary><span className="field-label">03 — EVENING REFLECTION</span><span className="writing-toggle">⌄</span></summary>
-            <div className="writing-content"><p className="prompt">What felt meaningful today? What would you like to carry into tomorrow?</p><textarea aria-label="Evening reflection" value={current.reflection} onChange={e=>update("reflection",e.target.value)} placeholder="As I close this day..."/></div>
+          <details className="section writing" open>
+            <summary className="section-head"><h3>Reflection</h3><Chevron dir="down" /></summary>
+            <p className="prompt">What felt meaningful today? What will you carry into tomorrow?</p>
+            <textarea className="ruled" aria-label="Evening reflection" value={current.reflection} onChange={e => update("reflection", e.target.value)} placeholder="As I close this day…" />
           </details>
         </div>
 
-        <div className="journal-footer"><span>✧ &nbsp; SAVED PRIVATELY IN THIS BROWSER</span><button onClick={()=>setDay(d=>Math.min(30,d+1))} disabled={day===30}>NEXT DAY &nbsp; →</button></div>
+        <footer className="journal-foot"><span className="saved-dot" aria-hidden="true" />Saved privately in this browser</footer>
       </article>
     </div>
-
-    <footer className="app-footer"><span>☾ &nbsp; RAMADHAN OPTIMA</span><span>{prompts[2]}</span></footer>
   </main>;
 }
